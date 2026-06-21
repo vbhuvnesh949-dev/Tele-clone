@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram Pure Web</title>
+    <!-- Tailwind CSS for Telegram Dark Theme Look -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-gray-900 text-white flex flex-col h-screen font-sans">
+
+    <!-- Top Bar -->
+    <div class="bg-gray-800 p-4 shadow-md flex items-center justify-between">
+        <h1 class="text-xl font-bold text-sky-400">Telegram Clone</h1>
+        <input type="text" id="username" placeholder="Apna Naam..." class="bg-gray-700 border border-gray-600 rounded p-1 text-sm text-white focus:outline-none focus:border-sky-500">
+    </div>
+
+    <!-- Chat Screen -->
+    <div id="chatBox" class="flex-1 p-4 overflow-y-auto space-y-3 flex flex-col">
+        <!-- Messages yahan live show honge -->
+    </div>
+
+    <!-- Message Type Area -->
+    <div class="bg-gray-800 p-4 flex gap-2">
+        <input type="text" id="messageInput" placeholder="Write a message..." class="flex-1 bg-gray-700 border border-gray-600 rounded p-3 text-white focus:outline-none focus:border-sky-500">
+        <button onclick="sendMessage()" class="bg-sky-500 hover:bg-sky-600 px-6 py-3 rounded font-bold transition">Send</button>
+    </div>
+
+    <script>
+        // Python server se WebSocket connection banana (Localhost standard port 8000)
+        // Jab aap server deploy karenge, toh 127.0.0.1 ki jagah server ka URL aayega
+        const ws = new WebSocket("ws://127.0.0.1:8000/ws");
+
+        // Jab server se koi naya message aayega
+        ws.onmessage = function(event) {
+            const chatBox = document.getElementById('chatBox');
+            const data = JSON.parse(event.data);
+            
+            const msgElement = document.createElement('div');
+            msgElement.className = "bg-gray-800 p-3 rounded-lg max-w-xs md:max-w-md self-start border border-gray-700";
+            msgElement.innerHTML = `<strong class="text-sky-400 text-xs block">${data.user}</strong> <span class="text-sm">${data.text}</span>`;
+            
+            chatBox.appendChild(msgElement);
+            chatBox.scrollTop = chatBox.scrollHeight; // Auto scroll to bottom
+        };
+
+        // Send button par click karne par
+        function sendMessage() {
+            const msgInput = document.getElementById('messageInput');
+            const userInput = document.getElementById('username');
+            
+            const text = msgInput.value.trim();
+            const user = userInput.value.trim() || "Anonymous";
+
+            if (text === '') return;
+
+            // Data ko JSON string banakar Python server ko bhejna
+            const payload = { user: user, text: text };
+            ws.send(JSON.stringify(payload));
+
+            msgInput.value = ''; // Clear input box
+        }
+
+        // Enter key se message send karne ke liye
+        document.getElementById("messageInput").addEventListener("keyup", function(event) {
+            if (event.key === "Enter") { sendMessage(); }
+        });
+    </script>
+</body>
+</html>
